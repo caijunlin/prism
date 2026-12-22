@@ -135,7 +135,6 @@ tasks.register("createRelease") {
             println("Release [$tag] already exists.")
             return@doLast
         }
-
         println("Release: $tag ...")
         val createProcess = ProcessBuilder(
             "gh",
