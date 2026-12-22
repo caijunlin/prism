@@ -135,6 +135,7 @@ tasks.register("createRelease") {
             println("Release [$tag] already exists.")
             return@doLast
         }
+
         println("Release: $tag ...")
         val createProcess = ProcessBuilder(
             "gh",
@@ -148,8 +149,8 @@ tasks.register("createRelease") {
             .directory(repoDir)
             .redirectErrorStream(true)
             .start()
-
-        val output = createProcess.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
+        val output =
+            createProcess.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
         val exitCode = createProcess.waitFor()
         if (output.isNotEmpty()) {
             println(output)
