@@ -117,33 +117,47 @@ publishing {
     }
 }
 
-// 自动发布
 tasks.register("createRelease") {
-    description = ""
+    description = "Create a GitHub release for the current version"
     group = "publishing"
-    notCompatibleWithConfigurationCache("")
+
+    // 配置阶段提前提取到局部变量，避免 doLast 捕获脚本对象导致配置缓存序列化失败
+    val tag = versionName
+    val repoDir = rootProject.projectDir
+
     doLast {
-        val checkProcess = ProcessBuilder("gh", "release", "view", versionName)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
+        val checkProcess = ProcessBuilder("gh", "release", "view", tag)
+            .directory(repoDir)
+            .redirectErrorStream(true)
             .start()
+        checkProcess.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         if (checkProcess.waitFor() == 0) {
-            println("Release [$versionName] exist")
+            println("Release [$tag] already exists.")
             return@doLast
         }
-        println("Release: $versionName ...")
-        ProcessBuilder(
+
+        println("Release: $tag ...")
+        val createProcess = ProcessBuilder(
             "gh",
             "release",
             "create",
-            versionName,
+            tag,
             "--title",
-            versionName,
+            tag,
             "--generate-notes"
         )
-            .inheritIO()
+            .directory(repoDir)
+            .redirectErrorStream(true)
             .start()
-            .waitFor()
+
+        val output = createProcess.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
+        val exitCode = createProcess.waitFor()
+        if (output.isNotEmpty()) {
+            println(output)
+        }
+        if (exitCode != 0) {
+            throw GradleException("gh release create failed (exitCode=$exitCode)")
+        }
         println("Success!")
     }
 }
