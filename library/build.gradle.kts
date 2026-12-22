@@ -1,4 +1,4 @@
-val versionName = "1.2.0"
+val versionName = "1.2.1"
 
 val jdkVersion = 21
 val flavors = listOf("x5", "native", "normal")
